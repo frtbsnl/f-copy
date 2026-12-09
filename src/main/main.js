@@ -52,7 +52,8 @@ const LOOK = process.platform !== 'win32' ? 'solid' : (WIN_BUILD >= 22621 && tra
 const FLUENT = LOOK === 'fluent';
 
 function glassOptions() {
-  if (LOOK === 'fluent') return { titleBarStyle: 'hidden', backgroundMaterial: 'acrylic', backgroundColor: '#00000000' };
+  // Cam artık opak ve grenli (CSS). Windows 11'de köşeler yuvarlak kalsın diye gizli başlık çubuğu.
+  if (LOOK === 'fluent') return { titleBarStyle: 'hidden', backgroundColor: '#111A2D' };
   if (LOOK === 'clear') return { frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: true };
   return { frame: false, backgroundColor: '#0f1a2c' };
 }
@@ -60,13 +61,11 @@ function glassOptions() {
 // Acrylic, boyutu kilitli (resizable:false) pencerelerde tutmuyor. Pencereyi boyutlanabilir
 // bırakıp en küçük/en büyük boyutu aynı yaparak boyutu yine sabitliyoruz.
 function lockedSize() {
-  return FLUENT ? { resizable: true } : { resizable: false };
+  return { resizable: false };
 }
 
 function setFixedBounds(win, b) {
-  if (FLUENT) { win.setMinimumSize(1, 1); win.setMaximumSize(10000, 10000); }
   win.setBounds(b);
-  if (FLUENT) { win.setMinimumSize(b.width, b.height); win.setMaximumSize(b.width, b.height); }
 }
 
 function webPrefs() {
@@ -218,13 +217,15 @@ async function pasteItem({ id, format, copyOnly }) {
 
 function createHud() {
   hud = new BrowserWindow({
-    width: HUD_SIZE.w, height: HUD_SIZE.h, show: false, focusable: false, title: 'F-COPY',
+    width: HUD_SIZE.w, height: HUD_SIZE.h, show: false, title: 'F-COPY',
     ...lockedSize(), movable: false, minimizable: false, maximizable: false, fullscreenable: false,
     skipTaskbar: true, alwaysOnTop: true, ...glassOptions(), webPreferences: webPrefs()
   });
   hud.setAlwaysOnTop(true, 'screen-saver');
-  hud.setIgnoreMouseEvents(true);
+  hud.setMenuBarVisibility(false);
   hud.loadFile(path.join(RENDERER, 'hud.html'), { query: { look: LOOK } });
+  // Başka yere tıklanınca kapanır.
+  hud.on('blur', () => { if (hudState && Date.now() - hudState.openedAt > 300) cancelHud(); });
 }
 
 function sendHud() {
@@ -233,6 +234,8 @@ function sendHud() {
   hud.webContents.send('hud:state', { items: hudState.list.map(strip), idx: hudState.idx, hotkey: store.getSettings().hotkeys.back });
 }
 
+// Hızlı geri: kısayola bir kez basınca liste açılır ve açık kalır.
+// Fareyle tıkla ya da Enter → yapıştırır ve kapanır. Kısayola tekrar basmak / ← → seçimi kaydırır. Esc ya da dışarı tıklamak kapatır.
 function onBackHotkey() {
   const list = store.getHistory();
   if (!list.length) return;
@@ -242,34 +245,29 @@ function onBackHotkey() {
       list: list.slice(0, 8),
       idx: Math.min(1, list.length - 1),
       target: win32.getForeground(),
-      mods: win32.modifierKeys(store.getSettings().hotkeys.back)
+      openedAt: Date.now()
     };
     if (!hud) createHud();
     setFixedBounds(hud, placement(HUD_SIZE.w, HUD_SIZE.h, HUD_SIZE.h));
     sendHud();
-    hud.showInactive();
-    try { globalShortcut.register('Escape', cancelHud); } catch (_) { /* yok say */ }
-    if (win32.available() && hudState.mods.length) {
-      hudState.poll = setInterval(() => {
-        if (hudState && hudState.mods.every((vk) => !win32.isKeyDown(vk))) commitHud();
-      }, 30);
-    } else {
-      hudState.timer = setTimeout(commitHud, 1400);
-    }
+    hud.show();
+    hud.focus();
   } else {
-    hudState.idx = (hudState.idx + 1) % hudState.list.length;
-    sendHud();
-    if (hudState.timer) { clearTimeout(hudState.timer); hudState.timer = setTimeout(commitHud, 1400); }
+    moveHud(1);
   }
+}
+
+function moveHud(delta) {
+  if (!hudState) return;
+  const n = hudState.list.length;
+  hudState.idx = (hudState.idx + delta + n) % n;
+  sendHud();
 }
 
 function stopHud() {
   if (!hudState) return null;
   const s = hudState;
-  clearInterval(s.poll);
-  clearTimeout(s.timer);
   hudState = null;
-  try { globalShortcut.unregister('Escape'); } catch (_) { /* yok say */ }
   if (hud) hud.hide();
   return s;
 }
@@ -278,14 +276,15 @@ function cancelHud() {
   stopHud();
 }
 
-async function commitHud() {
+async function commitHud(index) {
+  if (hudState && Number.isInteger(index) && index >= 0 && index < hudState.list.length) hudState.idx = index;
   const s = stopHud();
   if (!s) return;
   const item = s.list[s.idx];
   if (!item || !(await writeToClipboard(item))) return;
   await sleep(40);
   win32.focusWindow(s.target);
-  await sleep(30);
+  await sleep(60);
   win32.sendCtrlV();
 }
 
@@ -354,7 +353,6 @@ function openSettings() {
     ...glassOptions(), webPreferences: webPrefs()
   });
   settingsWin.setMenuBarVisibility(false);
-  if (FLUENT) { settingsWin.setMinimumSize(560, 780); settingsWin.setMaximumSize(560, 780); }
   settingsWin.loadFile(path.join(RENDERER, 'settings.html'), { query: { look: LOOK } });
   settingsWin.once('ready-to-show', () => { if (!DEMO) settingsWin.show(); });
   settingsWin.on('closed', () => {
@@ -447,6 +445,9 @@ function setupIpc() {
   ipcMain.handle('history:clear', () => { store.clearHistory(true); broadcastItems(); });
   ipcMain.handle('update:download', () => updater.download());
   ipcMain.handle('update:check', () => updater.check());
+  ipcMain.handle('hud:pick', (_e, i) => commitHud(i));
+  ipcMain.handle('hud:move', (_e, d) => moveHud(d > 0 ? 1 : -1));
+  ipcMain.handle('hud:cancel', () => cancelHud());
 }
 
 // ---------- Geliştirme: örnek veriyle ekran görüntüsü ----------
@@ -459,7 +460,7 @@ async function runDemo() {
   openSettings();
   await sleep(1500);
   showPanel();
-  hudState = { list: store.getHistory().slice(0, 8), idx: 1 };
+  hudState = { list: store.getHistory().slice(0, 8), idx: 1, openedAt: Date.now() };
   hud.setBounds({ x: 0, y: 0, width: HUD_SIZE.w, height: HUD_SIZE.h });
   sendHud();
   await sleep(1500);

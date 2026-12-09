@@ -15,6 +15,7 @@ const DEFAULTS = {
   keepDays: 30,
   maxItems: 1000,
   paused: false,
+  columns: [], // görünen başlıklar ve sırası; boş = hepsi
   firstRunDone: false
 };
 

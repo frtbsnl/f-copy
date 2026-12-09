@@ -34,5 +34,8 @@ contextBridge.exposeInMainWorld('fcopy', {
   checkUpdate: () => ipcRenderer.invoke('update:check'),
   onUpdate: on('update:state'),
   // hızlı geri
-  onHud: on('hud:state')
+  onHud: on('hud:state'),
+  hudPick: (i) => ipcRenderer.invoke('hud:pick', i),
+  hudMove: (d) => ipcRenderer.invoke('hud:move', d),
+  hudCancel: () => ipcRenderer.invoke('hud:cancel')
 });

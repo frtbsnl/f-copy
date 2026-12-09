@@ -4,7 +4,7 @@
   const { el, icon, highlight, fileSize, fileUrl, updateText } = window.FC;
   const $ = (s) => document.querySelector(s);
 
-  const COLS = [
+  const ALL_COLS = [
     { key: 'text', name: 'Metin' },
     { key: 'code', name: 'Kod' },
     { key: 'link', name: 'Linkler' },
@@ -12,7 +12,37 @@
     { key: 'media', name: 'Medya' },
     { key: 'color', name: 'Renkler' }
   ];
+  let COLS = ALL_COLS;
   const MAX_PER_COL = 80;
+
+  // Kullanıcının seçtiği başlıklar ve sırası (ayarlar › columns). Boşsa hepsi.
+  function applyCols() {
+    const want = st.settings && Array.isArray(st.settings.columns) ? st.settings.columns : null;
+    const list = want ? want.map((k) => ALL_COLS.find((c) => c.key === k)).filter(Boolean) : [];
+    COLS = list.length ? list : ALL_COLS;
+  }
+
+  function ago(t) {
+    const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+    if (s < 60) return s + ' sn';
+    if (s < 3600) return Math.round(s / 60) + ' dk';
+    if (s < 86400) return Math.round(s / 3600) + ' sa';
+    return Math.round(s / 86400) + ' gün';
+  }
+
+  // Tasarımdaki dosya ikonları: uzantıya göre renkli etiketli kağıt, klasör.
+  const EXT_COLOR = { pdf: '#E5484D', xls: '#1F9D55', xlsx: '#1F9D55', csv: '#1F9D55', doc: '#2B579A', docx: '#2B579A', ppt: '#D24726', pptx: '#D24726',
+    dwg: '#2F6FEB', dxf: '#2F6FEB', zip: '#7A5AF8', rar: '#7A5AF8', '7z': '#7A5AF8', apk: '#3DDC84', exe: '#64748B', msi: '#64748B', txt: '#94A3B8', json: '#F59E0B', js: '#F59E0B', html: '#E34F26' };
+  function docIcon(name, isDir, count) {
+    if (isDir || count > 1) {
+      return el('span', 'fold', [el('span', 'tab'), el('span', 'body'), count > 1 ? el('span', 'n', String(count)) : null].filter(Boolean));
+    }
+    const m = /\.([a-z0-9]{1,5})$/i.exec(name || '');
+    const ext = m ? m[1].toLowerCase() : '';
+    const lab = el('span', 'lab', (ext || 'DOSYA').toUpperCase().slice(0, 4));
+    lab.style.background = EXT_COLOR[ext] || '#64748B';
+    return el('span', 'doc', [el('span', 'ear'), el('span', 'l1'), el('span', 'l2'), lab]);
+  }
 
   const st = { items: [], settings: null, update: null, q: '', col: 0, row: 0, pinned: false, view: [], previewId: null };
 
@@ -53,37 +83,32 @@
 
   function renderItem(it) {
     let node;
+    const when = el('span', 'when ellipsis', ago(it.createdAt));
     switch (it.type) {
       case 'text':
-        node = el('div', 'item text', [el('span', 'ico', icon('lines')), el('span', 't clip2', it.text.slice(0, 400))]);
+        node = el('div', 'item text', [el('span', 't clip5', it.text.slice(0, 600)), when]);
         break;
       case 'code': {
         const pre = el('pre');
         pre.innerHTML = highlight(it.text.split('\n').slice(0, 8).join('\n').slice(0, 1200), it.lang);
-        node = el('div', 'item code', [el('span', 'lang', (it.lang || 'KOD').toUpperCase()), pre]);
+        node = el('div', 'item code', [el('span', 'lang', (it.lang || 'KOD').toUpperCase()), pre, when]);
         break;
       }
       case 'link': {
-        const thumb = el('span', 'thumb');
-        const src = it.image || it.favicon;
-        if (src) {
-          const img = el('img', it.image ? '' : 'fav');
-          img.src = src;
-          img.onerror = () => { img.remove(); thumb.append(el('span', 'letter', (it.host || '?')[0].toUpperCase())); };
-          thumb.append(img);
-        } else {
-          thumb.append(el('span', 'letter', (it.host || '?')[0].toUpperCase()));
-        }
-        node = el('div', 'item link', [thumb, el('span', 'meta', [el('span', 't ellipsis', it.title || it.host), el('span', 'u ellipsis', it.host + decodeURIComponentSafe(URLSafe(it.url).pathname))])]);
+        const fav = el('span', 'fav');
+        if (it.favicon) {
+          const img = el('img'); img.src = it.favicon;
+          img.onerror = () => { img.remove(); fav.textContent = (it.host || '?')[0].toUpperCase(); };
+          fav.append(img);
+        } else fav.textContent = (it.host || '?')[0].toUpperCase();
+        node = el('div', 'item link', [el('span', 'host', [fav, el('span', 'ellipsis', it.host || '')]), el('span', 't clip3', it.title || decodeURIComponentSafe(URLSafe(it.url).pathname) || it.url), when]);
         break;
       }
       case 'file': {
-        const fi = el('span', 'ficon');
-        if (it.files.length > 1) { fi.append(icon('folder')); fi.append(el('span', 'badge', String(it.files.length))); }
-        else if (it.icon) { const img = el('img'); img.src = it.icon; fi.append(img); }
-        else fi.append(icon('file'));
-        const meta = it.files.length > 1 ? it.files.map((f) => f.name).slice(0, 3).join(', ') : fileSize(it.files[0].size);
-        node = el('div', 'item file', [fi, el('span', 'meta', [el('span', 't ellipsis', it.name), el('span', 'm ellipsis', meta)])]);
+        const one = it.files.length === 1 ? it.files[0] : null;
+        const isDir = one && !/\.[a-z0-9]{1,5}$/i.test(one.name) && !one.size;
+        const meta = it.files.length > 1 ? it.files.length + ' öğe' : isDir ? 'Klasör' : fileSize(one.size);
+        node = el('div', 'item file', [docIcon(it.name, isDir, it.files.length), el('span', 't clip3', it.name), el('span', 'when ellipsis', meta + ' · ' + ago(it.createdAt))]);
         break;
       }
       case 'media': {
@@ -92,7 +117,7 @@
         else tile.append(icon(it.kind === 'audio' ? 'note' : 'media'));
         if (it.kind === 'video') tile.append(el('span', 'badge', icon('play')));
         if (it.kind === 'audio') tile.append(el('span', 'badge', icon('note')));
-        node = el('div', 'item media', [tile, el('span', 'n ellipsis', it.name)]);
+        node = el('div', 'item media', [tile, el('span', 'n ellipsis', it.name), when]);
         break;
       }
       case 'color': {
@@ -103,6 +128,10 @@
       }
       default:
         node = el('div', 'item', it.text || '');
+    }
+    if (st.items[0] && st.items[0].id === it.id && Date.now() - it.createdAt < 120000) {
+      node.classList.add('latest');
+      node.append(el('span', 'az', 'Az önce'));
     }
     const pm = pinMark(it);
     if (pm) node.append(pm);
@@ -116,6 +145,7 @@
   function decodeURIComponentSafe(s) { try { s = decodeURIComponent(s); } catch (_) { /* olduğu gibi */ } return s === '/' ? '' : s; }
 
   function render() {
+    applyCols();
     st.view = COLS.map((c) => listFor(c.key));
     clampSel();
     const cols = $('#cols');
@@ -155,6 +185,9 @@
     c.textContent = err
       ? `⚠ ${err.text.slice(0, 70)} · ayrıntı: tepsi › Kayıt dosyası`
       : `${st.items.length} öğe · son ${s.keepDays} gün`;
+    const last = st.items[0];
+    const lt = !last ? '' : last.type === 'link' ? (last.title || last.url) : last.type === 'file' || last.type === 'media' ? last.name : (last.text || '');
+    $('#last').textContent = last ? lt.replace(/\s+/g, ' ').slice(0, 90) + ' · ' + ago(last.createdAt) + ' önce' : 'henüz yok';
   }
 
   function applySel(scroll) {
@@ -285,6 +318,38 @@
     m.style.top = Math.min(y, innerHeight - r.height - 8) + 'px';
   }
 
+  // ---------- başlık seçimi ----------
+
+  function showColsMenu(x, y) {
+    const m = $('#menu');
+    m.textContent = '';
+    const order = (st.settings && Array.isArray(st.settings.columns) && st.settings.columns.length) ? st.settings.columns.slice() : ALL_COLS.map((c) => c.key);
+    const rest = ALL_COLS.map((c) => c.key).filter((k) => !order.includes(k));
+    const save = (list) => { api.setSettings({ columns: list.length ? list : ALL_COLS.map((c) => c.key) }); };
+    m.append(el('div', 'mhead', 'Görünecek başlıklar'));
+    [...order, ...rest].forEach((k) => {
+      const c = ALL_COLS.find((x) => x.key === k);
+      const on = order.includes(k);
+      const row = el('div', 'colrow' + (on ? ' on' : ''), [el('span', 'chk', on ? '✓' : ''), el('span', 'nm', c.name)]);
+      const up = el('button', 'mv', '▲'); const dn = el('button', 'mv', '▼');
+      up.title = 'Sola al'; dn.title = 'Sağa al';
+      up.addEventListener('click', (e) => { e.stopPropagation(); const i = order.indexOf(k); if (i > 0) { [order[i - 1], order[i]] = [order[i], order[i - 1]]; save(order); setTimeout(() => showColsMenu(x, y), 60); } });
+      dn.addEventListener('click', (e) => { e.stopPropagation(); const i = order.indexOf(k); if (i !== -1 && i < order.length - 1) { [order[i + 1], order[i]] = [order[i], order[i + 1]]; save(order); setTimeout(() => showColsMenu(x, y), 60); } });
+      if (on) row.append(up, dn);
+      row.addEventListener('click', () => {
+        const list = on ? order.filter((o) => o !== k) : [...order, k];
+        if (!list.length) return;
+        save(list);
+        setTimeout(() => showColsMenu(x, y), 60);
+      });
+      m.append(row);
+    });
+    m.hidden = false;
+    const r = m.getBoundingClientRect();
+    m.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px';
+    m.style.top = Math.min(y, innerHeight - r.height - 8) + 'px';
+  }
+
   // ---------- olaylar ----------
 
   function itemFromEvent(e) {
@@ -395,6 +460,7 @@
   $('#close').innerHTML = window.FC.ICONS.close;
   $('#close').addEventListener('click', () => api.close());
   $('#settings').addEventListener('click', () => api.openSettings());
+  $('#colsBtn').addEventListener('click', (e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); showColsMenu(r.right - 230, r.bottom + 6); });
   $('#pin').addEventListener('click', () => {
     st.pinned = !st.pinned;
     $('#pin').setAttribute('aria-pressed', String(st.pinned));
@@ -409,6 +475,7 @@
     if (data.items) st.items = data.items;
     st.lastError = data.lastError || st.lastError || null;
     st.settings = data.settings;
+    applyCols();
     st.update = data.update;
     st.q = '';
     q.value = '';
@@ -441,7 +508,7 @@
     render();
   });
 
-  api.onSettings((s) => { st.settings = s; });
+  api.onSettings((s) => { st.settings = s; render(); });
   api.onUpdate((u) => { st.update = u; renderUpdate(); });
   api.onHidden(() => { hidePreview(); hideMenu(); });
 })();
