@@ -48,6 +48,12 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+      - name: Sürüm etiketini oluştur
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          git tag "v$V" 2>/dev/null || echo "Etiket zaten var"
+          git push origin "v$V" 2>/dev/null || echo "Etiket zaten gönderilmiş"
       - run: npx electron-builder --win --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
