@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>F-COPY Ayarları</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="settings">
+<div class="shell">
+  <header class="s-head">
+    <span class="svg" id="logo"></span>
+    <h1>F-COPY Ayarları</h1>
+    <span class="ver" id="ver"></span>
+    <button id="close" class="icon-btn close" aria-label="Kapat" title="Kapat"></button>
+  </header>
+
+  <div class="s-body">
+    <div class="updatebox">
+      <span class="label" id="upText">Güncellemeler GitHub üzerinden otomatik denetlenir.</span>
+      <button class="btn" id="upBtn">Güncellemeleri denetle</button>
+    </div>
+
+    <div class="s-sec">KISAYOLLAR</div>
+    <div class="row"><span class="label">Paneli aç<span class="note">Bu kısayol paneli açar ya da kapatır</span></span><button class="btn" data-hotkey="panel"></button></div>
+    <div class="row"><span class="label">Hızlı geri<span class="note">Basılı tut, her basışta bir öncekine geçer; bırakınca yapıştırır</span></span><button class="btn" data-hotkey="back"></button></div>
+    <div class="err" id="hotkeyErr" hidden></div>
+
+    <div class="s-sec">PANEL</div>
+    <div class="row"><span class="label">Nerede çıksın<span class="note">Her zaman görev çubuğunun hemen üstünde</span></span>
+      <div class="seg" data-seg="position"><button data-v="left">Sol alt</button><button data-v="center">Orta</button><button data-v="right">Sağ alt</button></div></div>
+    <div class="row"><span class="label">Boyut<span class="note">Ekranın ortasını hiçbir zaman geçmez</span></span>
+      <div class="seg" data-seg="size"><button data-v="s" title="720 × 380">Küçük</button><button data-v="m" title="840 × 440">Orta</button><button data-v="l" title="960 × 480">Büyük</button></div></div>
+
+    <div class="s-sec">NASIL KAPANSIN</div>
+    <div class="row"><span class="label">Seçip yapıştırınca kapansın</span><button class="switch" role="switch" data-key="close.onPaste" aria-label="Seçip yapıştırınca kapansın"></button></div>
+    <div class="row"><span class="label">Esc tuşuyla kapansın</span><button class="switch" role="switch" data-key="close.onEsc" aria-label="Esc tuşuyla kapansın"></button></div>
+    <div class="row"><span class="label">Panelin dışına tıklayınca kapansın<span class="note">Raptiye açıkken bu çalışmaz</span></span><button class="switch" role="switch" data-key="close.onBlur" aria-label="Panelin dışına tıklayınca kapansın"></button></div>
+    <div class="row"><span class="label">Kısayola tekrar basınca kapansın</span><button class="switch" role="switch" data-key="close.onHotkey" aria-label="Kısayola tekrar basınca kapansın"></button></div>
+    <div class="row"><span class="label note" style="font-size:11.5px">Sağ üstteki × düğmesi her zaman çalışır.</span></div>
+
+    <div class="s-sec">DAVRANIŞ</div>
+    <div class="row"><span class="label">Windows açılınca başlat</span><button class="switch" role="switch" data-key="startWithWindows" aria-label="Windows açılınca başlat"></button></div>
+    <div class="row"><span class="label">Şifre yöneticisinden kopyalananları kaydetme</span><button class="switch" role="switch" data-key="skipPasswordManagers" aria-label="Şifre yöneticisinden kopyalananları kaydetme"></button></div>
+    <div class="row"><span class="label">Linklerdeki takip kodlarını temizle<span class="note">utm_, fbclid, gclid gibi ekler silinir</span></span><button class="switch" role="switch" data-key="stripTracking" aria-label="Linklerdeki takip kodlarını temizle"></button></div>
+    <div class="row"><span class="label">Link önizlemelerini getir<span class="note">Sayfanın başlığı ve görseli indirilir</span></span><button class="switch" role="switch" data-key="linkPreviews" aria-label="Link önizlemelerini getir"></button></div>
+    <div class="row"><span class="label">Kaydı duraklat (gizli mod)</span><button class="switch" role="switch" data-key="paused" aria-label="Kaydı duraklat"></button></div>
+
+    <div class="s-sec">GEÇMİŞ</div>
+    <div class="row"><span class="label">Ne kadar saklansın</span>
+      <select class="btn" data-select="keepDays" aria-label="Saklama süresi"><option value="7">7 gün</option><option value="30">30 gün</option><option value="90">90 gün</option><option value="365">1 yıl</option></select></div>
+    <div class="row"><span class="label">En fazla kaç öğe</span>
+      <select class="btn" data-select="maxItems" aria-label="En fazla öğe"><option value="200">200</option><option value="500">500</option><option value="1000">1000</option><option value="5000">5000</option></select></div>
+    <div class="row"><span class="label">Geçmişi temizle<span class="note">Sabitlenenler silinmez</span></span><button class="btn" id="clear">Temizle</button></div>
+  </div>
+
+  <footer class="s-foot"><span>Her şey sadece bu bilgisayarda, Windows şifrelemesiyle saklanır.</span><span>powered by <b>FRTBSNL</b></span></footer>
+</div>
+<script src="common.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

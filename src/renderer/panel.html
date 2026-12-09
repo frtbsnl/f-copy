@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https: http: file:; media-src 'self' file:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>F-COPY</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="panel">
+<div class="shell">
+  <header class="topbar">
+    <label class="search">
+      <span class="svg" id="searchIcon"></span>
+      <input id="q" type="text" placeholder="Ara" autocomplete="off" spellcheck="false" aria-label="Kopyaladıklarında ara">
+    </label>
+    <button id="update" class="update-pill" hidden></button>
+    <button id="pin" class="icon-btn" aria-label="Paneli açık tut" aria-pressed="false" title="Paneli açık tut"></button>
+    <button id="settings" class="icon-btn" aria-label="Ayarlar" title="Ayarlar"></button>
+    <button id="close" class="icon-btn close" aria-label="Kapat" title="Kapat"></button>
+  </header>
+  <main id="cols" class="cols"></main>
+  <footer class="footer">
+    <span class="brand"><span class="svg" id="logo"></span>F-COPY</span>
+    <span><kbd>Enter</kbd> yapıştır</span>
+    <span><kbd>Shift+Enter</kbd> sadece kopyala</span>
+    <span><kbd>Boşluk</kbd> önizle</span>
+    <span><kbd>Ctrl+P</kbd> sabitle</span>
+    <span class="right" id="count"></span>
+  </footer>
+  <div id="preview" class="preview" hidden></div>
+  <div id="menu" class="menu" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+</div>
+<script src="common.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>
