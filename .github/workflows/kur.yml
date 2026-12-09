@@ -1,0 +1,53 @@
+# Depoya bir .zip yüklenince: zip'i açar, kodu depoya yazar,
+# Windows kurulum dosyasını derler ve Releases'e "güncelleme" olarak koyar.
+name: Zip'ten kur ve yayınla
+
+on:
+  push:
+    branches: [main]
+    paths: ['*.zip']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ac:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zip'i aç ve kodu yaz
+        run: |
+          set -e
+          ZIP="$(ls -t *.zip 2>/dev/null | head -1)"
+          if [ -z "$ZIP" ]; then echo "Zip yok"; exit 0; fi
+          mkdir -p /tmp/acilan
+          unzip -oq "$ZIP" -d /tmp/acilan
+          SRC=/tmp/acilan
+          ICERIK="$(ls -A /tmp/acilan)"
+          if [ "$(echo "$ICERIK" | wc -l)" -eq 1 ] && [ -d "/tmp/acilan/$ICERIK" ]; then SRC="/tmp/acilan/$ICERIK"; fi
+          rm -rf "$SRC/.github" "$SRC/node_modules" "$SRC/dist"
+          cp -a "$SRC/." .
+          git rm -q --ignore-unmatch -- *.zip
+          rm -f -- *.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Kaynak kodu zip'ten açıldı" || echo "Değişiklik yok"
+          git push
+
+  yayinla:
+    needs: ac
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
