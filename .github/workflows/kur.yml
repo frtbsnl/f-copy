@@ -50,10 +50,14 @@ jobs:
       - run: npm test
       - name: Sürüm etiketini oluştur
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           V=$(node -p "require('./package.json').version")
           git tag "v$V" 2>/dev/null || echo "Etiket zaten var"
           git push origin "v$V" 2>/dev/null || echo "Etiket zaten gönderilmiş"
+          # Sürümü önceden tek seferde aç: electron-builder iki dosyayı aynı anda yüklerken çift sürüm açmasın.
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --title "$V" --notes "F-COPY $V"
       - run: npx electron-builder --win --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
