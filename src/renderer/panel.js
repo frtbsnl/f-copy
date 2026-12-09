@@ -142,7 +142,19 @@
     });
     applySel(true);
     const s = st.settings || { keepDays: 30 };
-    $('#count').textContent = `${st.items.length} öğe · son ${s.keepDays} gün`;
+    renderCount();
+  }
+
+  // Bir hata olduysa (son 10 dk) alt satırda göster; ayrıntı tepsideki "Kayıt dosyasını aç"ta.
+  function renderCount() {
+    const s = st.settings || { keepDays: 30 };
+    const c = $('#count');
+    const err = st.lastError && Date.now() - st.lastError.at < 600000 ? st.lastError : null;
+    c.classList.toggle('err', !!err);
+    c.title = err ? err.text : '';
+    c.textContent = err
+      ? `⚠ ${err.text.slice(0, 70)} · ayrıntı: tepsi › Kayıt dosyası`
+      : `${st.items.length} öğe · son ${s.keepDays} gün`;
   }
 
   function applySel(scroll) {
@@ -395,6 +407,7 @@
 
   api.onShow((data) => {
     if (data.items) st.items = data.items;
+    st.lastError = data.lastError || st.lastError || null;
     st.settings = data.settings;
     st.update = data.update;
     st.q = '';
@@ -414,6 +427,8 @@
     renderUpdate();
     q.focus();
   });
+
+  api.onError((err) => { st.lastError = err; renderCount(); });
 
   api.onItems((items) => {
     const sel = selected();

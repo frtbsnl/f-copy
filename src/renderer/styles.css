@@ -23,8 +23,11 @@ html, body {
   user-select: none;
 }
 
-/* Windows 11: arkada gerçek buzlu cam (Acrylic) var, üstüne hafif lacivert ton. */
-.fluent .shell { background: rgba(10, 18, 36, 0.52); }
+/* Windows 11: arkada gerçek buzlu cam (Acrylic) var, üstüne çok hafif lacivert ton. */
+.fluent .shell { background: rgba(10, 18, 36, 0.28); }
+/* Buzlu cam yoksa: yarı saydam pencere, köşeler yuvarlak. */
+.clear .shell { background: rgba(14, 24, 46, 0.80); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 12px; overflow: hidden; }
+#count.err { color: #F5A524; }
 /* Windows 10 ve öncesi: düz koyu arka plan. */
 .solid .shell { background: #0f1a2c; border: 1px solid rgba(255, 255, 255, 0.14); }
 

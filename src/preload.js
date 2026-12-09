@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('fcopy', {
   onShow: on('panel:show'),
   onHidden: on('panel:hidden'),
   onItems: on('items:update'),
+  onError: on('app:error'),
   // ayarlar
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),

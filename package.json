@@ -1,7 +1,7 @@
 {
   "name": "f-copy",
   "productName": "F-COPY",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "F-COPY – kategorili pano yöneticisi (Windows)",
   "main": "src/main/main.js",
   "author": "FRTBSNL",
@@ -18,7 +18,7 @@
     "koffi": "^3.5.0"
   },
   "devDependencies": {
-    "electron": "^45.7.0",
+    "electron": "43.9.2",
     "electron-builder": "^26.18.0"
   },
   "build": {

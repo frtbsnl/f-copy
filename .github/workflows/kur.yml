@@ -1,11 +1,11 @@
-# Depoya bir .zip yüklenince: zip'i açar, kodu depoya yazar,
+# Depoya bir .zip yüklenince ya da sürüm (package.json) değişince:
 # Windows kurulum dosyasını derler ve Releases'e "güncelleme" olarak koyar.
 name: Zip'ten kur ve yayınla
 
 on:
   push:
     branches: [main]
-    paths: ['*.zip']
+    paths: ['*.zip', 'package.json']
   workflow_dispatch:
 
 permissions:
