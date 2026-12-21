@@ -4,9 +4,28 @@ const fs = require('fs');
 const path = require('path');
 
 const DEFAULTS = {
-  hotkeys: { panel: 'CommandOrControl+Shift+V', back: 'CommandOrControl+Shift+B' },
+  hotkeys: {
+    panel: 'CommandOrControl+Shift+V',
+    back: 'CommandOrControl+Shift+B',
+    ocr: 'CommandOrControl+Shift+O',
+    queue: 'CommandOrControl+Shift+Q',
+    queuePaste: 'CommandOrControl+Alt+V'
+  },
   position: 'right', // left | center | right
   size: 'm', // s | m | l
+  customSize: null, // sürükleyerek ayarlanan özel boyut { w, h }
+  glassOpacity: 58, // 35..80 (%)
+  columns: {
+    order: ['text', 'code', 'link', 'file', 'media', 'color'],
+    hidden: [],
+    hideEmpty: false
+  },
+  features: {
+    ocr: true,
+    queue: true,
+    colorCatalog: true
+  },
+  colorCatalogPaste: 'code', // code | name | hex
   close: { onPaste: true, onBlur: true, onEsc: true, onHotkey: true },
   startWithWindows: true,
   skipPasswordManagers: true,
@@ -15,7 +34,6 @@ const DEFAULTS = {
   keepDays: 30,
   maxItems: 1000,
   paused: false,
-  columns: [], // görünen başlıklar ve sırası; boş = hepsi
   firstRunDone: false
 };
 
@@ -48,7 +66,15 @@ function writeAtomic(target, data) {
 
 function loadSettings() {
   try {
-    settings = merge(DEFAULTS, JSON.parse(fs.readFileSync(file('settings.json'), 'utf8')));
+    const raw = JSON.parse(fs.readFileSync(file('settings.json'), 'utf8'));
+    // v0.1.2 -> v0.2.0 göçü: eski columns dizisini yeni { order, hidden, hideEmpty } biçimine çevir.
+    if (raw && Array.isArray(raw.columns)) {
+      const all = ['text', 'code', 'link', 'file', 'media', 'color'];
+      const order = raw.columns.filter((k) => all.includes(k));
+      const hidden = order.length ? all.filter((k) => !order.includes(k)) : [];
+      raw.columns = { order: [...order, ...hidden], hidden, hideEmpty: false };
+    }
+    settings = merge(DEFAULTS, raw);
   } catch (_) {
     settings = merge(DEFAULTS, {});
   }
@@ -166,6 +192,26 @@ function clearHistory(keepPinned = true) {
   saveHistoryNow();
 }
 
+function loadCustomPalette() {
+  try {
+    const p = file('custom-palette.json');
+    if (!fs.existsSync(p)) return [];
+    const data = JSON.parse(fs.readFileSync(p, 'utf8'));
+    return Array.isArray(data) ? data : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveCustomPalette(list) {
+  try {
+    fs.mkdirSync(dir(), { recursive: true });
+    writeAtomic(file('custom-palette.json'), JSON.stringify(Array.isArray(list) ? list : [], null, 2));
+  } catch (err) {
+    console.error('[F-COPY] Özel palet kaydedilemedi:', err);
+  }
+}
+
 module.exports = {
   DEFAULTS,
   mediaDir,
@@ -179,5 +225,7 @@ module.exports = {
   removeItem,
   clearHistory,
   prune,
-  saveHistoryNow
+  saveHistoryNow,
+  loadCustomPalette,
+  saveCustomPalette
 };

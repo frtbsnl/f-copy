@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>F-COPY · OCR Alan Seçimi</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100vw; height: 100vh;
+    overflow: hidden; background: #000; cursor: crosshair;
+    user-select: none; -webkit-user-select: none;
+    font: 13px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  #shot { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  #shade { position: fixed; inset: 0; background: rgba(8, 12, 22, 0.44); pointer-events: none; }
+  #sel {
+    position: fixed; display: none; pointer-events: none;
+    border: 2px solid #60A5FA; border-radius: 6px;
+    box-shadow: 0 0 0 9999px rgba(8, 12, 22, 0.44), 0 0 18px rgba(96, 165, 250, 0.35);
+    background: transparent;
+  }
+  #hint {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+    padding: 8px 18px; border-radius: 999px; pointer-events: none;
+    background: rgba(15, 23, 38, 0.88); color: #F4F7FC;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    font-size: 13px; font-weight: 500; letter-spacing: 0.01em;
+  }
+  #dim {
+    position: fixed; display: none; pointer-events: none;
+    padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 600;
+    background: rgba(15, 23, 38, 0.90); color: #93C5FD;
+    border: 1px solid rgba(147, 197, 253, 0.32);
+  }
+</style>
+</head>
+<body>
+  <img id="shot" alt="">
+  <div id="shade"></div>
+  <div id="sel"></div>
+  <div id="dim"></div>
+  <div id="hint">Metni okumak için alanı seç · <b>Esc</b>: vazgeç</div>
+  <script src="ocr-snip.js"></script>
+</body>
+</html>

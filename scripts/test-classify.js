@@ -1,7 +1,8 @@
-// Basit sınıflandırma testleri: node scripts/test-classify.js
+// Sınıflandırma, renk dönüşümü ve RAL Classic testleri: node scripts/test-classify.js
 const assert = require('assert');
 const { classifyText } = require('../src/main/classify');
 const { parseColor, colorFormats } = require('../src/main/colors');
+const { getCatalog, findNearestRal, parseCustomPalette } = require('../src/main/ral');
 
 const cases = [
   ['Teklifimiz KDV hariç olup 30 gün geçerlidir.', 'text'],
@@ -9,6 +10,8 @@ const cases = [
   ['https://www.p-modern.com/?utm_source=x&id=3', 'link'],
   ['www.alternativeto.net/software/copy-haste/about/', 'link'],
   ['#F5A524', 'color'],
+  ['RAL 7016', 'color'],
+  ['ral 9010', 'color'],
   ['rgb(45, 212, 191)', 'color'],
   ['hsl(221 83% 53%)', 'color'],
   ['oklch(0.70 0.19 15)', 'color'],
@@ -35,11 +38,26 @@ const link = classifyText('https://www.p-modern.com/?utm_source=x&id=3');
 assert.strictEqual(link.url, 'https://www.p-modern.com/?id=3');
 
 const f = colorFormats(parseColor('#F5A524'));
-console.log(f);
 assert.strictEqual(f.RGB, 'rgb(245, 165, 36)');
 assert.strictEqual(f.CMYK, 'cmyk(0 33 85 4)');
-const back = colorFormats(parseColor(f.OKLCH));
-console.log('OKLCH geri dönüş:', back.HEX);
+
+const cat = getCatalog();
+console.log(`RAL Classic renk sayısı: ${cat.ral.length}, Tasarım paleti: ${cat.design.length}`);
+assert.ok(cat.ral.length >= 210, 'RAL Classic listesi eksik');
+const dupCheck = new Set(cat.ral.map((r) => r.num));
+assert.strictEqual(dupCheck.size, cat.ral.length, 'Tekrarlanan RAL kodu var');
+
+const ral7016 = classifyText('RAL 7016');
+assert.strictEqual(ral7016.css, '#383E42');
+assert.ok(ral7016.ral && ral7016.ral.name.includes('Antrasit'));
+console.log('RAL 7016 →', ral7016.ral.name, ral7016.css);
+
+const near = findNearestRal(parseColor('#393F43'));
+assert.strictEqual(near.code, 'RAL 7016');
+console.log('En yakın RAL (#393F43) →', near.code, near.name);
+
+const parsed = parseCustomPalette('Marka Mavi;Kurumsal;#1D4ED8\nVurgu;Turuncu;#EA580C', '.csv');
+assert.strictEqual(parsed.length, 2);
 
 if (fail) { console.error(fail + ' test başarısız'); process.exit(1); }
 console.log('Tüm testler geçti');

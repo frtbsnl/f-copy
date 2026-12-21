@@ -1,5 +1,6 @@
 // Kopyalanan metnin türünü bulur: renk, link, kod ya da düz metin.
 const { parseColor, colorFormats, isColor } = require('./colors');
+const { findRalByCode, findNearestRal } = require('./ral');
 
 const TRACKING_PARAMS = [
   /^utm_/i, /^fbclid$/i, /^gclid$/i, /^dclid$/i, /^gbraid$/i, /^wbraid$/i, /^msclkid$/i, /^mc_(cid|eid)$/i,
@@ -66,10 +67,31 @@ function detectCode(text) {
 function classifyText(text, settings = {}) {
   const raw = String(text);
   const trimmed = raw.trim();
+  if (/^ral\s*[-:]?\s*(\d{4})\b/i.test(trimmed)) {
+    const ral = findRalByCode(trimmed);
+    if (ral) {
+      const rgb = parseColor(ral.hex);
+      const fmts = colorFormats(rgb) || {};
+      return {
+        type: 'color',
+        text: ral.code,
+        css: ral.hex,
+        ral: { code: ral.code, name: ral.name, nameEn: ral.nameEn, hex: ral.hex },
+        formats: { RAL: ral.code, Ad: `${ral.code} ${ral.name}`, ...fmts }
+      };
+    }
+  }
   if (isColor(trimmed)) {
     const rgb = parseColor(trimmed);
     const formats = colorFormats(rgb);
-    return { type: 'color', text: trimmed, css: formats && trimmed.toLowerCase().startsWith('cmyk') ? formats.HEX : trimmed, formats };
+    const nearestRal = rgb && !Number.isNaN(rgb.r) ? findNearestRal(rgb) : null;
+    return {
+      type: 'color',
+      text: trimmed,
+      css: formats && trimmed.toLowerCase().startsWith('cmyk') ? formats.HEX : trimmed,
+      formats,
+      nearestRal
+    };
   }
   if (isUrl(trimmed)) {
     const url = cleanUrl(trimmed, settings.stripTracking !== false);

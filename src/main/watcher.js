@@ -95,7 +95,7 @@ function createWatcher({ getSettings, mediaDir, onItem }) {
 
   function textItem(settings) {
     const text = safe('metin okunamadı', () => clipboard.readText(), '');
-    if (!text || !text.trim() || text.length > 1000000) return null; // boş ya da çok büyük
+    if (!text || !text.trim() || text.length > 1000000) return null;
     const info = safe('metin sınıflandırılamadı', () => classifyText(text, settings), null) || { type: 'text', text };
     return { ...info, hash: sha('t:' + info.text) };
   }
@@ -113,7 +113,13 @@ function createWatcher({ getSettings, mediaDir, onItem }) {
     if (files.length) {
       try { item = await withTimeout(readFiles(files), 4000, 'dosya önizlemesi'); } catch (err) {
         log.error('[pano] dosya okunamadı:', err);
-        item = { type: 'file', files: files.map((f) => ({ path: f, name: path.basename(f), size: 0 })), name: files.length === 1 ? path.basename(files[0]) : `${files.length} öğe`, icon: null, hash: sha('f:' + files.join('|')) };
+        item = {
+          type: 'file',
+          files: files.map((f) => ({ path: f, name: path.basename(f), size: 0 })),
+          name: files.length === 1 ? path.basename(files[0]) : `${files.length} öğe`,
+          icon: null,
+          hash: sha('f:' + files.join('|'))
+        };
       }
     }
     if (!item) item = textItem(settings);
@@ -123,7 +129,8 @@ function createWatcher({ getSettings, mediaDir, onItem }) {
       else if (formats.length) log.info('[pano] tanınmayan içerik, biçimler:', formats.join(', '));
     }
     if (!item) return;
-    onItem({ id: newId(), createdAt: Date.now(), pinned: false, ...item });
+    const sourceApp = safe('uygulama adı', () => win32.getForegroundAppName(), '');
+    onItem({ id: newId(), createdAt: Date.now(), pinned: false, sourceApp, ...item });
     log.info(`[pano] kaydedildi: ${item.type}${item.kind ? '/' + item.kind : ''}`);
   }
 

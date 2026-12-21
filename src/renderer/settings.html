@@ -21,6 +21,40 @@
       <button class="btn" id="upBtn">Güncellemeleri denetle</button>
     </div>
 
+    <div class="s-sec">GÖRÜNÜM</div>
+    <div class="row">
+      <span class="label">Cam opaklığı<span class="note">Açık pencerelerin üstünde okunabilirlik için ideal aralık %52 – %66</span></span>
+      <div class="range-wrap">
+        <input id="opacitySlider" type="range" min="35" max="80" value="58">
+        <span id="opacityVal" class="range-val">%58</span>
+      </div>
+    </div>
+
+    <div class="s-sec">SÜTUNLAR</div>
+    <div class="row"><span class="label">Boş sütunları otomatik gizle<span class="note">İçinde öğe olmayan sütunlar yer kaplamaz</span></span><button class="switch" role="switch" data-key="columns.hideEmpty" aria-label="Boş sütunları otomatik gizle"></button></div>
+    <div id="colOrderList" class="col-order-list"></div>
+
+    <div class="s-sec">ARAÇLAR VE RENK KATALOĞU</div>
+    <div class="row"><span class="label">Ekrandan metin oku (OCR)<span class="note">Windows yerleşik OCR ile internetsiz çalışır</span></span><button class="switch" role="switch" data-key="features.ocr" aria-label="OCR"></button></div>
+    <div class="row"><span class="label">OCR alan seçme kısayolu</span><button class="btn" data-hotkey="ocr"></button></div>
+    <div class="row"><span class="label">Sıralı yapıştırma (Kuyruk)<span class="note">Arka arkaya kopyala, hedef yerde sırayla yapıştır</span></span><button class="switch" role="switch" data-key="features.queue" aria-label="Kuyruk"></button></div>
+    <div class="row"><span class="label">Kuyruk başlat / kapat kısayolu</span><button class="btn" data-hotkey="queue"></button></div>
+    <div class="row"><span class="label">Kuyruktan sıradakini yapıştır</span><button class="btn" data-hotkey="queuePaste"></button></div>
+    <div class="row"><span class="label">Renk kataloğu (RAL Classic)<span class="note">213 RAL Classic rengi, tasarım paleti ve en yakın RAL</span></span><button class="switch" role="switch" data-key="features.colorCatalog" aria-label="Renk kataloğu"></button></div>
+    <div class="row"><span class="label">Katalog rengine tıklayınca</span>
+      <div class="seg" data-seg="colorCatalogPaste">
+        <button data-v="code">RAL Kodu</button>
+        <button data-v="name">Kod + Ad</button>
+        <button data-v="hex">HEX</button>
+      </div>
+    </div>
+    <div class="row"><span class="label">Özel renk paleti<span class="note" id="customPalNote">Kendi .json veya .csv palet dosyanı içe aktarabilirsin</span></span>
+      <div style="display:flex;gap:6px">
+        <button class="btn" id="clearPalBtn" hidden>Temizle</button>
+        <button class="btn" id="importPalBtn">Palet ekle…</button>
+      </div>
+    </div>
+
     <div class="s-sec">KISAYOLLAR</div>
     <div class="row"><span class="label">Paneli aç<span class="note">Bu kısayol paneli açar ya da kapatır</span></span><button class="btn" data-hotkey="panel"></button></div>
     <div class="row"><span class="label">Hızlı geri<span class="note">Basılı tut, her basışta bir öncekine geçer; bırakınca yapıştırır</span></span><button class="btn" data-hotkey="back"></button></div>
@@ -29,15 +63,15 @@
     <div class="s-sec">PANEL</div>
     <div class="row"><span class="label">Nerede çıksın<span class="note">Her zaman görev çubuğunun hemen üstünde</span></span>
       <div class="seg" data-seg="position"><button data-v="left">Sol alt</button><button data-v="center">Orta</button><button data-v="right">Sağ alt</button></div></div>
-    <div class="row"><span class="label">Boyut<span class="note">Ekranın ortasını hiçbir zaman geçmez</span></span>
-      <div class="seg" data-seg="size"><button data-v="s" title="720 × 380">Küçük</button><button data-v="m" title="840 × 440">Orta</button><button data-v="l" title="960 × 480">Büyük</button></div></div>
+    <div class="row"><span class="label">Boyut <span class="size-badge" id="customSizeBadge" hidden></span><span class="note">Kenardan tutup serbestçe boyutlandırabilir veya hazır boyut seçebilirsin</span></span>
+      <div class="seg" data-seg="size"><button data-v="s" title="960 × 460">Küçük</button><button data-v="m" title="1160 × 540">Orta</button><button data-v="l" title="1320 × 620">Büyük</button></div></div>
 
     <div class="s-sec">NASIL KAPANSIN</div>
     <div class="row"><span class="label">Seçip yapıştırınca kapansın</span><button class="switch" role="switch" data-key="close.onPaste" aria-label="Seçip yapıştırınca kapansın"></button></div>
     <div class="row"><span class="label">Esc tuşuyla kapansın</span><button class="switch" role="switch" data-key="close.onEsc" aria-label="Esc tuşuyla kapansın"></button></div>
     <div class="row"><span class="label">Panelin dışına tıklayınca kapansın<span class="note">Raptiye açıkken bu çalışmaz</span></span><button class="switch" role="switch" data-key="close.onBlur" aria-label="Panelin dışına tıklayınca kapansın"></button></div>
     <div class="row"><span class="label">Kısayola tekrar basınca kapansın</span><button class="switch" role="switch" data-key="close.onHotkey" aria-label="Kısayola tekrar basınca kapansın"></button></div>
-    <div class="row"><span class="label note" style="font-size:11.5px">Sağ üstteki × düğmesi her zaman çalışır.</span></div>
+    <div class="row"><span class="label note" style="font-size:11.5px">Sağ üstteki ⋯ menüsünden veya Esc ile her zaman kapatabilirsin.</span></div>
 
     <div class="s-sec">DAVRANIŞ</div>
     <div class="row"><span class="label">Windows açılınca başlat</span><button class="switch" role="switch" data-key="startWithWindows" aria-label="Windows açılınca başlat"></button></div>

@@ -12,22 +12,27 @@
     <label class="search">
       <span class="svg" id="searchIcon"></span>
       <input id="q" type="text" placeholder="Ara" autocomplete="off" spellcheck="false" aria-label="Kopyaladıklarında ara">
+      <span id="matchCount" class="match-count" hidden></span>
     </label>
     <button id="update" class="update-pill" hidden></button>
-    <button id="colsBtn" class="text-btn" title="Hangi başlıklar görünsün">☰ Başlıklar</button>
-    <button id="pin" class="icon-btn" aria-label="Paneli açık tut" aria-pressed="false" title="Paneli açık tut"></button>
-    <button id="settings" class="icon-btn" aria-label="Ayarlar" title="Ayarlar"></button>
-    <button id="close" class="icon-btn close" aria-label="Kapat" title="Kapat"></button>
+    <button id="pinIndicator" class="pin-indicator" hidden aria-label="Sabitlemeyi kaldır" title="Panel açık tutuluyor — kaldırmak için tıkla"></button>
+    <button id="more" class="icon-btn more-btn" aria-label="Seçenekler" aria-haspopup="menu" aria-expanded="false" title="Seçenekler"></button>
   </header>
   <main id="cols" class="cols"></main>
-  <footer class="footer">
-    <span class="brand"><span class="svg" id="logo"></span>F-COPY</span>
-    <span class="lastline"><b>Son kopya:</b> <span id="last"></span></span>
-    <span><kbd>Enter</kbd> yapıştır</span>
-    <span><kbd>Boşluk</kbd> önizle</span>
-    <span class="right" id="count"></span>
-  </footer>
+  <div class="brand-corner" aria-hidden="true">powered by <b>FRTBSNL</b></div>
   <div id="preview" class="preview" hidden></div>
+  <div id="labelModal" class="label-modal" hidden>
+    <div class="lm-card">
+      <div class="lm-title">Başlık ekle / düzenle</div>
+      <input id="labelInput" type="text" maxlength="80" placeholder="Örn: ABC İnşaat – Muhasebe Maili" autocomplete="off">
+      <div class="lm-actions">
+        <button id="labelClear" class="btn" type="button">Kaldır</button>
+        <button id="labelCancel" class="btn" type="button">Vazgeç</button>
+        <button id="labelSave" class="btn primary" type="button">Kaydet</button>
+      </div>
+    </div>
+  </div>
+  <div id="moreMenu" class="menu more-menu" hidden></div>
   <div id="menu" class="menu" hidden></div>
   <div id="toast" class="toast" hidden></div>
 </div>

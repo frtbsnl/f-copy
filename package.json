@@ -1,7 +1,7 @@
 {
   "name": "f-copy",
   "productName": "F-COPY",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "F-COPY – kategorili pano yöneticisi (Windows)",
   "main": "src/main/main.js",
   "author": "FRTBSNL",

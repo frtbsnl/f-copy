@@ -160,4 +160,4 @@ function isColor(text) {
   return COLOR_RE.test(String(text || ''));
 }
 
-module.exports = { parseColor, colorFormats, isColor };
+module.exports = { parseColor, colorFormats, isColor, rgbToOklab };

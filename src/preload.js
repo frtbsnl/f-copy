@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld('fcopy', {
   setPinned: (v) => ipcRenderer.invoke('panel:pin', v),
   paste: (id, opts = {}) => ipcRenderer.invoke('item:paste', { id, ...opts }),
   pinItem: (id, value) => ipcRenderer.invoke('item:pin', { id, value }),
+  labelItem: (id, label) => ipcRenderer.invoke('item:label', { id, label }),
+  ocrItem: (id) => ipcRenderer.invoke('item:ocr', id),
   deleteItem: (id) => ipcRenderer.invoke('item:delete', id),
   reveal: (p) => ipcRenderer.invoke('item:reveal', p),
   openUrl: (url) => ipcRenderer.invoke('item:openUrl', url),
@@ -20,7 +22,23 @@ contextBridge.exposeInMainWorld('fcopy', {
   onShow: on('panel:show'),
   onHidden: on('panel:hidden'),
   onItems: on('items:update'),
-  onError: on('app:error'),
+  onToast: on('panel:toast'),
+  // ocr
+  startOcrSnip: () => ipcRenderer.invoke('ocr:startSnip'),
+  addOcrText: (text) => ipcRenderer.invoke('ocr:saveText', text),
+  onSnipInit: on('snip:init'),
+  sendSnipRect: (rect) => ipcRenderer.send('snip:done', rect),
+  cancelSnip: () => ipcRenderer.send('snip:cancel'),
+  // renk kataloğu
+  getCatalog: () => ipcRenderer.invoke('catalog:get'),
+  pasteCatalogColor: (payload) => ipcRenderer.invoke('catalog:paste', payload),
+  importPalette: () => ipcRenderer.invoke('catalog:import'),
+  clearCustomPalette: () => ipcRenderer.invoke('catalog:clearCustom'),
+  // kuyruk
+  toggleQueue: () => ipcRenderer.invoke('queue:toggle'),
+  stopQueue: () => ipcRenderer.invoke('queue:stop'),
+  getQueueState: () => ipcRenderer.invoke('queue:state'),
+  onQueue: on('queue:state'),
   // ayarlar
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),

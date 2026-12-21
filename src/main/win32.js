@@ -9,10 +9,16 @@ if (process.platform === 'win32') {
     const koffi = require('koffi');
     const user32 = koffi.load('user32.dll');
     const shell32 = koffi.load('shell32.dll');
+    const kernel32 = koffi.load('kernel32.dll');
     api = {
       GetClipboardSequenceNumber: user32.func('uint32_t __stdcall GetClipboardSequenceNumber()'),
       GetForegroundWindow: user32.func('intptr_t __stdcall GetForegroundWindow()'),
       SetForegroundWindow: user32.func('bool __stdcall SetForegroundWindow(intptr_t hWnd)'),
+      GetWindowTextW: user32.func('int __stdcall GetWindowTextW(intptr_t hWnd, void *lpString, int nMaxCount)'),
+      GetWindowThreadProcessId: user32.func('uint32_t __stdcall GetWindowThreadProcessId(intptr_t hWnd, uint32_t *lpdwProcessId)'),
+      OpenProcess: kernel32.func('intptr_t __stdcall OpenProcess(uint32_t dwDesiredAccess, bool bInheritHandle, uint32_t dwProcessId)'),
+      QueryFullProcessImageNameW: kernel32.func('bool __stdcall QueryFullProcessImageNameW(intptr_t hProcess, uint32_t dwFlags, void *lpExeName, uint32_t *lpdwSize)'),
+      CloseHandle: kernel32.func('bool __stdcall CloseHandle(intptr_t hObject)'),
       GetAsyncKeyState: user32.func('int16_t __stdcall GetAsyncKeyState(int vKey)'),
       keybd_event: user32.func('void __stdcall keybd_event(uint8_t bVk, uint8_t bScan, uint32_t dwFlags, uintptr_t dwExtraInfo)'),
       OpenClipboard: user32.func('bool __stdcall OpenClipboard(intptr_t hWndNewOwner)'),
@@ -125,12 +131,68 @@ function setClipboardFiles(paths) {
   });
 }
 
+const APP_NAMES = {
+  chrome: 'Chrome',
+  msedge: 'Edge',
+  firefox: 'Firefox',
+  brave: 'Brave',
+  opera: 'Opera',
+  excel: 'Excel',
+  winword: 'Word',
+  powerpnt: 'PowerPoint',
+  outlook: 'Outlook',
+  code: 'VS Code',
+  explorer: 'Gezgin',
+  acad: 'AutoCAD',
+  photoshop: 'Photoshop',
+  illustrator: 'Illustrator',
+  figma: 'Figma',
+  whatsapp: 'WhatsApp',
+  telegram: 'Telegram',
+  discord: 'Discord',
+  slack: 'Slack',
+  notepad: 'Not Defteri',
+  acrord32: 'Acrobat',
+  acrobat: 'Acrobat',
+  windowsterminal: 'Terminal'
+};
+
+// Ön plandaki pencerenin uygulama adını döndürür (ör. "Chrome", "Excel").
+function getForegroundAppName() {
+  if (!api) return '';
+  try {
+    const hwnd = api.GetForegroundWindow();
+    if (!hwnd) return '';
+    const pidOut = [0];
+    api.GetWindowThreadProcessId(hwnd, pidOut);
+    if (!pidOut[0]) return '';
+    const PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+    const hProc = api.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pidOut[0]);
+    if (!hProc) return '';
+    try {
+      const size = [512];
+      const buf = Buffer.alloc(size[0] * 2);
+      if (api.QueryFullProcessImageNameW(hProc, 0, buf, size)) {
+        const full = buf.toString('utf16le', 0, size[0] * 2);
+        const base = full.split(/[\\/]/).pop().replace(/\.exe$/i, '');
+        const key = base.toLowerCase();
+        if (APP_NAMES[key]) return APP_NAMES[key];
+        return base ? base.charAt(0).toUpperCase() + base.slice(1) : '';
+      }
+    } finally {
+      api.CloseHandle(hProc);
+    }
+  } catch (_) { /* yok say */ }
+  return '';
+}
+
 module.exports = {
   available,
   clipboardSeq,
   isSensitiveClipboard,
   readFiles,
   getForeground,
+  getForegroundAppName,
   focusWindow,
   isKeyDown,
   modifierKeys,
