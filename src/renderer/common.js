@@ -39,7 +39,9 @@
     tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 12V6a2 2 0 0 1 2-2h6l8 8-8 8z"/><circle cx="9" cy="9" r="1.4" fill="currentColor" stroke="none"/></svg>',
     up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14l5-5 5 5"/></svg>',
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg>',
-    singleLine: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 12h16M7 7h10M7 17h6" opacity="0.45"/><path d="M4 12h16"/></svg>'
+    singleLine: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 12h16M7 7h10M7 17h6" opacity="0.45"/><path d="M4 12h16"/></svg>',
+    folderOpen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M3 10h18l-1.6 7.5a2 2 0 0 1-2 1.5H6.6a2 2 0 0 1-2-1.5z"/></svg>',
+    external: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h5v5"/><path d="M19 5l-9 9"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg>'
   };
 
   function el(tag, cls, children) {
@@ -161,5 +163,41 @@
     document.documentElement.style.setProperty('--glass-a', a.toFixed(2));
   }
 
-  window.FC = { el, icon, esc, highlight, prettyKey, fileSize, fileUrl, updateText, fileIconFor, relTime, applyAppearance, ICONS, look };
+  // Öğeden dışarıda açılabilir / klasörde gösterilebilir hedefleri çıkarır.
+  function extractTargets(it) {
+    const out = { path: null, url: null, mailto: null, canReveal: false, canOpenPath: false };
+    if (!it || it.isCatalog) return out;
+    if (it.type === 'file') {
+      const p = it.files && it.files[0] && it.files[0].path;
+      if (p) { out.path = p; out.canReveal = true; out.canOpenPath = true; }
+      return out;
+    }
+    if (it.type === 'media') {
+      if (it.path) { out.path = it.path; out.canReveal = true; out.canOpenPath = true; }
+      return out;
+    }
+    if (it.type === 'link') {
+      if (it.url) out.url = it.url;
+      return out;
+    }
+    if (it.type === 'text' || it.type === 'code') {
+      const txt = String(it.text || '');
+      const pm = /[A-Za-z]:\\[^\r\n"'<>|*?\t]+|\\\\[^\s"'<>|]+\\[^\r\n"'<>|*?\t]+/.exec(txt);
+      if (pm) {
+        const cleaned = pm[0].replace(/[.,;)\]]+$/, '').trim();
+        if (cleaned.length >= 4) { out.path = cleaned; out.canReveal = true; out.canOpenPath = true; }
+      }
+      const um = /https?:\/\/[^\s"'<>)]+/i.exec(txt);
+      if (um) {
+        out.url = um[0].replace(/[.,;)]+$/, '');
+      }
+      const em = /^\s*([^\s@]+@[^\s@]+\.[^\s@]{2,})\s*$/.exec(txt);
+      if (em) {
+        out.mailto = 'mailto:' + em[1];
+      }
+    }
+    return out;
+  }
+
+  window.FC = { el, icon, esc, highlight, prettyKey, fileSize, fileUrl, updateText, fileIconFor, relTime, applyAppearance, extractTargets, ICONS, look };
 })();

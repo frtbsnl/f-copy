@@ -1,7 +1,7 @@
 // Ana panel: ayarlanabilir sütunlar, arama, RAL Classic kataloğu, başlıklı sabitler, OCR, kuyruk ve büyük önizleme.
 (function () {
   const api = window.fcopy;
-  const { el, icon, highlight, fileSize, fileUrl, updateText, fileIconFor, relTime, applyAppearance } = window.FC;
+  const { el, icon, highlight, fileSize, fileUrl, updateText, fileIconFor, relTime, applyAppearance, extractTargets } = window.FC;
   const $ = (s) => document.querySelector(s);
 
   const COL_MAP = {
@@ -245,6 +245,36 @@
     const pm = pinMark(it);
     if (pm) node.append(pm);
 
+    // Hızlı aksiyonlar: uygun öğede "Klasörde göster" / "Tarayıcıda aç" / "E-posta gönder" + her zaman "Önizle"
+    const t = extractTargets(it);
+    const actions = el('div', 'card-actions');
+    let hasPrimaryAct = false;
+    if (t.canReveal) {
+      const btn = el('button', 'act-btn', icon('folderOpen'));
+      btn.type = 'button';
+      btn.title = 'Klasörde göster';
+      btn.setAttribute('aria-label', 'Klasörde göster');
+      btn.addEventListener('click', (e) => { e.stopPropagation(); runReveal(t.path); });
+      actions.append(btn);
+      hasPrimaryAct = true;
+    } else if (t.url) {
+      const btn = el('button', 'act-btn', icon('external'));
+      btn.type = 'button';
+      btn.title = 'Tarayıcıda aç';
+      btn.setAttribute('aria-label', 'Tarayıcıda aç');
+      btn.addEventListener('click', (e) => { e.stopPropagation(); runOpenUrl(t.url); });
+      actions.append(btn);
+      hasPrimaryAct = true;
+    } else if (t.mailto) {
+      const btn = el('button', 'act-btn', icon('mail'));
+      btn.type = 'button';
+      btn.title = 'E-posta uygulamasında aç';
+      btn.setAttribute('aria-label', 'E-posta uygulamasında aç');
+      btn.addEventListener('click', (e) => { e.stopPropagation(); runOpenUrl(t.mailto); });
+      actions.append(btn);
+      hasPrimaryAct = true;
+    }
+
     const pvBtn = el('button', 'pv-btn', icon('eye'));
     pvBtn.type = 'button';
     pvBtn.title = 'Önizle (Boşluk)';
@@ -256,7 +286,9 @@
       applySel(false);
       showPreview();
     });
-    node.append(pvBtn);
+    actions.append(pvBtn);
+    if (hasPrimaryAct) node.classList.add('has-act');
+    node.append(actions);
 
     node.dataset.id = it.id;
     node.dataset.col = ci;
@@ -398,6 +430,21 @@
   }
 
   // ---------- işlemler ----------
+
+  async function runReveal(p) {
+    const res = await api.reveal(p);
+    if (res && res.message) toast(res.message);
+  }
+
+  async function runOpenPath(p) {
+    const res = await api.openPath(p);
+    if (res && !res.ok && res.message) toast(res.message);
+  }
+
+  async function runOpenUrl(u) {
+    const res = await api.openUrl(u);
+    if (res && !res.ok && res.message) toast(res.message);
+  }
 
   function toast(text) {
     const t = $('#toast');
@@ -575,6 +622,8 @@
 
     if (it.label) body.append(el('div', 'pv-label-pill', it.label));
 
+    const t = extractTargets(it);
+
     if (it.type === 'text') body.append(el('div', 'pv-text', it.text));
     if (it.type === 'code') {
       const pre = el('pre');
@@ -590,7 +639,7 @@
       }
       body.append(el('div', 'pv-title', it.title || it.host));
       const a = el('div', 'pv-link', it.url);
-      a.addEventListener('click', () => api.openUrl(it.url));
+      a.addEventListener('click', () => runOpenUrl(it.url));
       body.append(a);
     }
     if (it.type === 'media') {
@@ -623,14 +672,38 @@
     }
     if (it.type === 'file') {
       it.files.forEach((f) => {
-        const btn = el('button', '', 'Klasörde göster');
-        btn.addEventListener('click', () => api.reveal(f.path));
+        const openBtn = el('button', '', 'Aç');
+        openBtn.addEventListener('click', () => runOpenPath(f.path));
+        const revBtn = el('button', '', 'Klasörde göster');
+        revBtn.addEventListener('click', () => runReveal(f.path));
         body.append(el('div', 'filerow', [
           icon(fileIconFor(f.name)),
           el('span', 'meta', [el('span', 't ellipsis', f.name), el('span', 'm ellipsis', f.path)]),
-          btn
+          el('span', 'fr-btns', [openBtn, revBtn])
         ]));
       });
+    }
+    if (it.type !== 'file') {
+      if (t.canReveal) {
+        const revBtn = el('button', 'pv-action-btn subtle', [icon('folderOpen'), 'Klasörde göster']);
+        revBtn.addEventListener('click', () => runReveal(t.path));
+        footKids.push(revBtn);
+      }
+      if (t.canOpenPath) {
+        const openBtn = el('button', 'pv-action-btn subtle', [icon('external'), 'Aç']);
+        openBtn.addEventListener('click', () => runOpenPath(t.path));
+        footKids.push(openBtn);
+      }
+      if (t.url) {
+        const urlBtn = el('button', 'pv-action-btn subtle', [icon('external'), 'Tarayıcıda aç']);
+        urlBtn.addEventListener('click', () => runOpenUrl(t.url));
+        footKids.push(urlBtn);
+      }
+      if (t.mailto) {
+        const mailBtn = el('button', 'pv-action-btn subtle', [icon('mail'), 'E-posta gönder']);
+        mailBtn.addEventListener('click', () => runOpenUrl(t.mailto));
+        footKids.push(mailBtn);
+      }
     }
     if (it.type === 'color') {
       const big = el('div', 'bigswatch');
@@ -784,10 +857,11 @@
         }, 30);
       });
     }
-    if (it.type === 'link') add('Tarayıcıda aç', '', () => api.openUrl(it.url));
-    if (it.type === 'file' || (it.type === 'media' && it.source === 'file')) {
-      add('Klasörde göster', '', () => api.reveal(it.type === 'file' ? it.files[0].path : it.path));
-    }
+    const t = extractTargets(it);
+    if (t.canOpenPath) add('Aç', '', () => runOpenPath(t.path));
+    if (t.canReveal) add('Klasörde göster', '', () => runReveal(t.path));
+    if (t.url) add('Tarayıcıda aç', '', () => runOpenUrl(t.url));
+    if (t.mailto) add('E-posta gönder', '', () => runOpenUrl(t.mailto));
     if (!it.isCatalog) add('Sil', 'Del', () => remove(it), 'danger');
     m.hidden = false;
     const r = m.getBoundingClientRect();
@@ -825,7 +899,7 @@
     applySel(false);
   });
   cols.addEventListener('click', (e) => {
-    if (e.target.closest('.pv-btn') || e.target.closest('.col-toggle') || e.target.closest('.cat-tabs')) return;
+    if (e.target.closest('.card-actions') || e.target.closest('.act-btn') || e.target.closest('.pv-btn') || e.target.closest('.col-toggle') || e.target.closest('.cat-tabs')) return;
     const hit = itemFromEvent(e);
     if (hit) paste(hit.it, { copyOnly: e.shiftKey });
   });

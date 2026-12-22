@@ -23,7 +23,7 @@ function cleanUrl(raw, strip = true) {
 
 function isUrl(text) {
   const t = String(text).trim();
-  return !/\s/.test(t) && /^(https?:\/\/|www\.)[^\s]+\.[^\s]+/i.test(t) && t.length < 4000;
+  return !/\s/.test(t) && /^(https?:\/\/(?:localhost(?::\d+)?(?:\/[^\s]*)?|[^\s]+\.[^\s]+)|www\.[^\s]+\.[^\s]+)/i.test(t) && t.length < 4000;
 }
 
 const SHELL = /^(git|npm|npx|pnpm|yarn|pip|python|py|node|cd|ls|dir|mkdir|rm|del|copy|xcopy|curl|wget|winget|choco|scoop|docker|kubectl|ssh|sudo|apt|pacman|paru|yay|flatpak|powershell|pwsh|cmd|set|setx|echo|cat|grep|code|adb|gradle|dotnet)\b/;

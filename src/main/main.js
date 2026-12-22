@@ -4,6 +4,7 @@ const path = require('path');
 const os = require('os');
 const fs = require('fs');
 const crypto = require('crypto');
+const { execFile } = require('child_process');
 const log = require('./log');
 const store = require('./store');
 const win32 = require('./win32');
@@ -111,6 +112,78 @@ function notifyUser(title, body) {
     panel.webContents.send('panel:toast', body);
   } else if (tray) {
     try { tray.displayBalloon({ iconType: 'info', title, content: body }); } catch (_) { /* yok say */ }
+  }
+}
+
+function normalizeUserPath(rawPath) {
+  let s = String(rawPath || '').trim();
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    s = s.slice(1, -1).trim();
+  }
+  if (!s) return '';
+  try { return path.normalize(s); } catch (_) { return s; }
+}
+
+async function revealPath(rawPath) {
+  const p = normalizeUserPath(rawPath);
+  if (!p) return { ok: false, status: 'invalid', message: 'Geçerli dosya yolu yok' };
+  try {
+    if (fs.existsSync(p)) {
+      hidePanel();
+      try {
+        shell.showItemInFolder(p);
+      } catch (err) {
+        log.error('[reveal] showItemInFolder başarısız, explorer yedeği deneniyor:', err);
+        execFile('explorer.exe', ['/select,', p], { windowsHide: false }, () => {});
+      }
+      return { ok: true, status: 'revealed' };
+    }
+    const parent = path.dirname(p);
+    if (parent && parent !== p && fs.existsSync(parent)) {
+      hidePanel();
+      await shell.openPath(parent);
+      return { ok: true, status: 'parent', message: 'Öğe taşınmış veya silinmiş; üst klasörü açıldı' };
+    }
+    return { ok: false, status: 'missing', message: 'Dosya veya klasör artık bu konumda yok' };
+  } catch (err) {
+    log.error('[reveal] hata:', err);
+    return { ok: false, status: 'error', message: 'Klasör açılamadı' };
+  }
+}
+
+async function openLocalPath(rawPath) {
+  const p = normalizeUserPath(rawPath);
+  if (!p || !fs.existsSync(p)) {
+    return { ok: false, message: 'Dosya veya klasör artık bu konumda yok' };
+  }
+  try {
+    hidePanel();
+    const err = await shell.openPath(p);
+    if (err) {
+      log.error('[openPath] hata:', err);
+      return { ok: false, message: 'Açılamadı: ' + err };
+    }
+    return { ok: true };
+  } catch (err) {
+    log.error('[openPath] istisna:', err);
+    return { ok: false, message: 'Açılamadı' };
+  }
+}
+
+async function openExternalUrl(rawUrl) {
+  const url = String(rawUrl || '').trim();
+  const isHttp = /^https?:\/\//i.test(url);
+  const isMail = /^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(url);
+  if (!isHttp && !isMail) {
+    return { ok: false, message: 'Geçersiz bağlantı' };
+  }
+  try {
+    hidePanel();
+    await shell.openExternal(url);
+    return { ok: true };
+  } catch (err) {
+    log.error('[openExternal] hata:', err);
+    return { ok: false, message: 'Bağlantı açılamadı' };
   }
 }
 
@@ -709,8 +782,9 @@ function setupIpc() {
     return { ok: false, text: '', error: 'Görsel dosyası mevcut değil.' };
   });
   ipcMain.handle('item:delete', (_e, id) => { store.removeItem(id); broadcastItems(); });
-  ipcMain.handle('item:reveal', (_e, p) => { if (p && fs.existsSync(p)) shell.showItemInFolder(p); });
-  ipcMain.handle('item:openUrl', (_e, url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); });
+  ipcMain.handle('item:reveal', (_e, p) => revealPath(p));
+  ipcMain.handle('item:openPath', (_e, p) => openLocalPath(p));
+  ipcMain.handle('item:openUrl', (_e, url) => openExternalUrl(url));
   ipcMain.on('item:drag', (e, id) => {
     const item = store.getHistory().find((h) => h.id === id);
     if (!item) return;

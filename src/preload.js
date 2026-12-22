@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('fcopy', {
   ocrItem: (id) => ipcRenderer.invoke('item:ocr', id),
   deleteItem: (id) => ipcRenderer.invoke('item:delete', id),
   reveal: (p) => ipcRenderer.invoke('item:reveal', p),
+  openPath: (p) => ipcRenderer.invoke('item:openPath', p),
   openUrl: (url) => ipcRenderer.invoke('item:openUrl', url),
   startDrag: (id) => ipcRenderer.send('item:drag', id),
   onShow: on('panel:show'),

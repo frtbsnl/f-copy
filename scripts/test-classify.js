@@ -8,6 +8,7 @@ const cases = [
   ['Teklifimiz KDV hariç olup 30 gün geçerlidir.', 'text'],
   ["Alçıpan bölme duvar, 12,5 mm çift kat, 75'lik profil", 'text'],
   ['https://www.p-modern.com/?utm_source=x&id=3', 'link'],
+  ['http://localhost:5173/', 'link'],
   ['www.alternativeto.net/software/copy-haste/about/', 'link'],
   ['#F5A524', 'color'],
   ['RAL 7016', 'color'],
